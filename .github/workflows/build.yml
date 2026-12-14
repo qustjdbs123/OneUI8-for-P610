@@ -33,8 +33,9 @@ jobs:
             patch -p1 < "$p" || true
           done
 
-      - name: Fix OpenSSL 3.x Host Build Error
+      - name: Fix Permissions & OpenSSL 3.x Host Build Error
         run: |
+          chmod -R +x scripts/
           sed -i '1i #define OPENSSL_API_COMPAT 0x10100000L' scripts/extract-cert.c
 
       - name: Configure & Build Kernel
@@ -48,7 +49,7 @@ jobs:
           make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
 
           # Step 1 (필수 옵션) + Step 2 (방화벽/UFW 옵션) 일괄 활성화
-          ./scripts/config --file out/.config \
+          bash ./scripts/config --file out/.config \
             -e SYSCTL -e SYSVIPC -e POSIX_MQUEUE \
             -e NAMESPACES -e PID_NS -e UTS_NS -e IPC_NS -e USER_NS -e NET_NS \
             -e SECCOMP -e SECCOMP_FILTER \
