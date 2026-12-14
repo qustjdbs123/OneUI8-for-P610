@@ -17,13 +17,11 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses5-dev \
-            libtinfo5 curl git zip unzip python2 python3 cpio patch
+          sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses5-dev curl git zip unzip python2 python3 cpio patch
 
-      - name: Download 4.14 Compatible Toolchains & Patches
+      - name: Download Toolchains and Patches
         run: |
           GH="https://github.com"
-          git clone --depth=1 "$GH/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-5484270.git" clang
           git clone --depth=1 "$GH/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git" gcc64
           git clone --depth=1 "$GH/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git" gcc32
           git clone --depth=1 "$GH/ravindu644/Droidspaces-OSS.git" droidspaces
@@ -31,71 +29,24 @@ jobs:
       - name: Apply Non-GKI Kernel Patches
         run: |
           for p in droidspaces/Documentation/resources/kernel-patches/non-GKI/*.patch; do
-            echo "Applying $p..."
             patch -p1 < "$p" || true
           done
 
-      - name: Fix Permissions & OpenSSL Host Error
+      - name: Fix Permissions and OpenSSL Error
         run: |
           chmod -R +x scripts/
           sed -i '1i #define OPENSSL_API_COMPAT 0x10100000L' scripts/extract-cert.c
 
-      - name: Configure & Build Kernel
+      - name: Configure and Build Kernel
         run: |
-          export ARCH=arm64
-          export SUBARCH=arm64
-          export PLATFORM_VERSION=11
-          export ANDROID_MAJOR_VERSION=r
-          export PATH="$GITHUB_WORKSPACE/clang/bin:$GITHUB_WORKSPACE/gcc64/bin:$GITHUB_WORKSPACE/gcc32/bin:$PATH"
-
-          MAKE_ARGS="O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi-"
-
-          make $MAKE_ARGS exynos9611-gta4xlwifi_defconfig
-
-                - name: Configure & Build Kernel
-          run: |
           export ARCH=arm64
           export SUBARCH=arm64
           export PLATFORM_VERSION=11
           export ANDROID_MAJOR_VERSION=r
           export PATH="$GITHUB_WORKSPACE/gcc64/bin:$GITHUB_WORKSPACE/gcc32/bin:$PATH"
-
           MAKE_ARGS="O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi-"
-
           make $MAKE_ARGS exynos9611-gta4xlwifi_defconfig
-
-          bash ./scripts/config --file out/.config \
-            -e SYSCTL -e SYSVIPC -e POSIX_MQUEUE \
-            -e NAMESPACES -e PID_NS -e UTS_NS -e IPC_NS -e USER_NS -e NET_NS \
-            -e SECCOMP -e SECCOMP_FILTER \
-            -e CGROUPS -e CGROUP_DEVICE -e CGROUP_SCHED -e FAIR_GROUP_SCHED \
-            -e CGROUP_FREEZER -e CGROUP_NET_PRIO -e MEMCG -e MEMCG_SWAP \
-            -e CFS_BANDWIDTH -e CGROUP_PIDS -e CPUSETS -e CGROUP_CPUACCT \
-            -e DEVTMPFS -e OVERLAY_FS -e TMPFS_POSIX_ACL -e TMPFS_XATTR \
-            -e FW_LOADER -e FW_LOADER_USER_HELPER -e FW_LOADER_COMPRESS \
-            -e VETH -e BRIDGE -e BRIDGE_NETFILTER -e MACVLAN \
-            -e NETFILTER -e NETFILTER_ADVANCED -e NF_CONNTRACK \
-            -e IP_NF_IPTABLES -e IP_NF_FILTER -e NF_NAT -e NF_TABLES \
-            -e IP_NF_TARGET_MASQUERADE -e NETFILTER_XT_TARGET_MASQUERADE \
-            -e NETFILTER_XT_TARGET_TCPMSS -e NETFILTER_XT_MATCH_ADDRTYPE \
-            -e NF_CONNTRACK_NETLINK -e NF_NAT_REDIRECT \
-            -e IP_ADVANCED_ROUTER -e IP_MULTIPLE_TABLES \
-            -e NF_CONNTRACK_IPV4 -e NF_NAT_IPV4 -e IP_NF_NAT \
-            -e IPV6 -e IPV6_MULTIPLE_TABLES -e IP6_NF_IPTABLES \
-            -e IP6_NF_FILTER -e IP6_NF_MANGLE -e IP6_NF_NAT \
-            -e IP6_NF_TARGET_MASQUERADE -e NF_CONNTRACK_IPV6 -e NF_NAT_IPV6 \
-            -e NETFILTER_XT_MATCH_COMMENT -e NETFILTER_XT_MATCH_STATE \
-            -e NETFILTER_XT_MATCH_CONNTRACK -e NETFILTER_XT_MATCH_MULTIPORT \
-            -e NETFILTER_XT_MATCH_HL -e IP_NF_TARGET_REJECT -e IP6_NF_TARGET_REJECT \
-            -e NETFILTER_XT_TARGET_LOG -e IP_NF_TARGET_ULOG \
-            -e NETFILTER_XT_MATCH_RECENT -e NETFILTER_XT_MATCH_LIMIT \
-            -e NETFILTER_XT_MATCH_HASHLIMIT -e NETFILTER_XT_MATCH_OWNER \
-            -e NETFILTER_XT_MATCH_PKTTYPE -e NETFILTER_XT_MATCH_MARK \
-            -e NETFILTER_XT_TARGET_MARK -e IP_SET -e IP_SET_HASH_IP \
-            -e IP_SET_HASH_NET -e NETFILTER_XT_SET -e NETFILTER_NETLINK_QUEUE \
-            -e NETFILTER_NETLINK_LOG -e NETFILTER_XT_TARGET_NFLOG \
-            -d ANDROID_PARANOID_NETWORK
-
+          bash ./scripts/config --file out/.config -e SYSCTL -e SYSVIPC -e POSIX_MQUEUE -e NAMESPACES -e PID_NS -e UTS_NS -e IPC_NS -e USER_NS -e NET_NS -e SECCOMP -e SECCOMP_FILTER -e CGROUPS -e CGROUP_DEVICE -e CGROUP_SCHED -e FAIR_GROUP_SCHED -e CGROUP_FREEZER -e CGROUP_NET_PRIO -e MEMCG -e MEMCG_SWAP -e CFS_BANDWIDTH -e CGROUP_PIDS -e CPUSETS -e CGROUP_CPUACCT -e DEVTMPFS -e OVERLAY_FS -e TMPFS_POSIX_ACL -e TMPFS_XATTR -e FW_LOADER -e FW_LOADER_USER_HELPER -e FW_LOADER_COMPRESS -e VETH -e BRIDGE -e BRIDGE_NETFILTER -e MACVLAN -e NETFILTER -e NETFILTER_ADVANCED -e NF_CONNTRACK -e IP_NF_IPTABLES -e IP_NF_FILTER -e NF_NAT -e NF_TABLES -e IP_NF_TARGET_MASQUERADE -e NETFILTER_XT_TARGET_MASQUERADE -e NETFILTER_XT_TARGET_TCPMSS -e NETFILTER_XT_MATCH_ADDRTYPE -e NF_CONNTRACK_NETLINK -e NF_NAT_REDIRECT -e IP_ADVANCED_ROUTER -e IP_MULTIPLE_TABLES -e NF_CONNTRACK_IPV4 -e NF_NAT_IPV4 -e IP_NF_NAT -e IPV6 -e IPV6_MULTIPLE_TABLES -e IP6_NF_IPTABLES -e IP6_NF_FILTER -e IP6_NF_MANGLE -e IP6_NF_NAT -e IP6_NF_TARGET_MASQUERADE -e NF_CONNTRACK_IPV6 -e NF_NAT_IPV6 -e NETFILTER_XT_MATCH_COMMENT -e NETFILTER_XT_MATCH_STATE -e NETFILTER_XT_MATCH_CONNTRACK -e NETFILTER_XT_MATCH_MULTIPORT -e NETFILTER_XT_MATCH_HL -e IP_NF_TARGET_REJECT -e IP6_NF_TARGET_REJECT -e NETFILTER_XT_TARGET_LOG -e IP_NF_TARGET_ULOG -e NETFILTER_XT_MATCH_RECENT -e NETFILTER_XT_MATCH_LIMIT -e NETFILTER_XT_MATCH_HASHLIMIT -e NETFILTER_XT_MATCH_OWNER -e NETFILTER_XT_MATCH_PKTTYPE -e NETFILTER_XT_MATCH_MARK -e NETFILTER_XT_TARGET_MARK -e IP_SET -e IP_SET_HASH_IP -e IP_SET_HASH_NET -e NETFILTER_XT_SET -e NETFILTER_NETLINK_QUEUE -e NETFILTER_NETLINK_LOG -e NETFILTER_XT_TARGET_NFLOG -d ANDROID_PARANOID_NETWORK
           make $MAKE_ARGS olddefconfig
           make -j$(nproc) $MAKE_ARGS
 
