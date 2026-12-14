@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential bc bison flex libssl-dev libncurses5-dev \
-            curl git zip unzip python2 python3 cpio patch
+            libtinfo5 curl git zip unzip python2 python3 cpio patch
 
       - name: Download 4.14 Compatible Toolchains & Patches
         run: |
@@ -48,7 +48,9 @@ jobs:
           export ANDROID_MAJOR_VERSION=r
           export PATH="$GITHUB_WORKSPACE/clang/bin:$GITHUB_WORKSPACE/gcc64/bin:$GITHUB_WORKSPACE/gcc32/bin:$PATH"
 
-          make O=out ARCH=arm64 exynos9611-gta4xlwifi_defconfig
+          MAKE_ARGS="O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi-"
+
+          make $MAKE_ARGS exynos9611-gta4xlwifi_defconfig
 
           bash ./scripts/config --file out/.config \
             -e SYSCTL -e SYSVIPC -e POSIX_MQUEUE \
@@ -82,13 +84,8 @@ jobs:
             -e NETFILTER_NETLINK_LOG -e NETFILTER_XT_TARGET_NFLOG \
             -d ANDROID_PARANOID_NETWORK
 
-          make O=out ARCH=arm64 olddefconfig
-
-          make -j$(nproc) O=out ARCH=arm64 \
-            CC=clang \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE=aarch64-linux-android- \
-            CROSS_COMPILE_ARM32=arm-linux-androideabi-
+          make $MAKE_ARGS olddefconfig
+          make -j$(nproc) $MAKE_ARGS
 
       - name: Upload Kernel Image
         uses: actions/upload-artifact@v4
