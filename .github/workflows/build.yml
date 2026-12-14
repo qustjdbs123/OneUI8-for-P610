@@ -37,7 +37,7 @@ jobs:
         run: |
           chmod -R +x scripts/
           sed -i '1i #define OPENSSL_API_COMPAT 0x10100000L' scripts/extract-cert.c
-          sed -i 's/(&vdso_offset_##name)/(void *)(&vdso_offset_##name)/g' arch/arm64/include/asm/vdso.h
+          sed -i 's/vdso_offset_##name/(unsigned long)(\&vdso_offset_##name)/g' arch/arm64/include/asm/vdso.h
 
       - name: Configure & Build Kernel
         run: |
